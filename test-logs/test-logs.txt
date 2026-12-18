@@ -15,60 +15,63 @@
 # Hostname "mikrotik-router" and interface names like "ether1-wan",
 # "vlan10-servers", "vlan40-clients" are generic RouterOS conventions.
 #
+# Lines marked [format not yet confirmed ...] are kept as examples but have
+# not been checked against real output. Real samples are welcome (CONTRIBUTING).
+#
 # RouterOS syslog format: BSD RFC 3164
 #   MMM DD HH:MM:SS hostname topic,severity message
 #
 # ─────────────────────────────────────────────────────────────────────────────
 # FIREWALL – decoder: mikrotik-firewall
 # Expected fields: srcip, srcport, dstip, dstport
-# Requires: RouterOS firewall log action WITHOUT TCP flag annotations
+# Format: "firewall,info [log-prefix] <chain>: in:... out:..., ..."
+# RouterOS does NOT log the rule action (drop/accept). Rule 110002 recognises
+# drops by a log-prefix that contains "drop" (see docs/mikrotik-syslog-setup.md).
+# Lines taken from current RouterOS 7 output, addresses and MACs anonymized.
 # ─────────────────────────────────────────────────────────────────────────────
 
-# Forward drop – external to internal server (rule 110002)
-Jun 14 03:12:44 mikrotik-router firewall,info forward: drop in:ether1-wan out:vlan10-servers, proto TCP, 192.0.2.23:54821->10.0.10.100:8006, len 60
+# Drop with log-prefix containing "drop" – inter-VLAN (rule 110002)
+Jun 14 03:12:44 mikrotik-router firewall,info global_drop_forw forward: in:vlan40-clients out:vlan10-servers, connection-state:new src-mac 02:00:5e:10:00:01, proto TCP, 10.0.40.22:49152->10.0.10.6:445, len 52
 
-# Forward drop – inter-VLAN traffic blocked by policy (rule 110002)
-Jun 14 03:13:05 mikrotik-router firewall,info forward: drop in:vlan40-clients out:vlan10-servers, proto TCP, 10.0.40.22:49152->10.0.10.6:445, len 52
+# Drop with log-prefix – IoT device to WAN (rule 110002)
+Jun 14 03:13:05 mikrotik-router firewall,info drop-iot-wan forward: in:vlan55-iot out:ether1-wan, connection-state:new src-mac 02:00:5e:10:00:02, proto TCP, 10.0.55.23:40112->192.0.2.80:443, len 60
 
-# Forward accept – VPN client to internal service (rule 110001)
-Jun 14 03:14:18 mikrotik-router firewall,info forward: accept in:wireguard-vpn out:vlan10-servers, proto TCP, 10.0.147.4:51234->10.0.10.100:8006, len 64
+# Logged accept rule with a prefix that does not contain "drop" (rule 110001)
+Jun 14 03:14:18 mikrotik-router firewall,info vlan40-winbox input: in:vlan40-clients out:(unknown 0), connection-state:new src-mac 02:00:5e:10:00:03, proto TCP, 10.0.40.22:51234->10.0.40.1:8291, len 64
 
-# Forward drop – UDP probe from external (rule 110002)
-Jun 14 03:15:33 mikrotik-router firewall,info forward: drop in:ether1-wan out:vlan10-servers, proto UDP, 192.0.2.81:0->10.0.10.100:53, len 28
+# Logged rule without log-prefix – action unknown (rule 110001)
+Jun 14 03:15:33 mikrotik-router firewall,info input: in:vlan40-clients out:(unknown 0), connection-state:new src-mac 02:00:5e:10:00:04, proto UDP, 10.0.40.31:58349->10.0.40.1:53, len 60
 
 # ─────────────────────────────────────────────────────────────────────────────
 # FIREWALL WITH TCP FLAGS – decoder: mikrotik-firewall
 # Expected: rule fires (110002), NO IP fields extracted (limitation)
-# RouterOS logs TCP state like "TCP (SYN)", "TCP (ACK,RST)" etc.
-# Configure RouterOS without tcp-flags option to avoid this.
-# See docs/mikrotik-syslog-setup.md for the recommended configuration.
 # ─────────────────────────────────────────────────────────────────────────────
 
-# SYN drop – new connection attempt blocked (rule 110002, no fields)
-Jun 14 03:16:02 mikrotik-router firewall,info forward: drop in:ether1-wan out:vlan10-servers, connection-state:new, proto TCP (SYN), 192.0.2.44:61200->10.0.10.100:22, len 60
-
-# RST drop – invalid connection state (rule 110002, no fields)
-Jun 14 03:16:45 mikrotik-router firewall,info forward: drop in:ether1-wan out:vlan10-servers, connection-state:invalid, proto TCP (RST), 192.0.2.12:38512->10.0.10.14:443, len 40
+# SYN drop with TCP flag annotation (rule 110002, no fields)
+Jun 14 03:16:02 mikrotik-router firewall,info drop-wan forward: in:ether1-wan out:vlan10-servers, connection-state:new, proto TCP (SYN), 192.0.2.44:61200->10.0.10.100:22, len 60
 
 # ─────────────────────────────────────────────────────────────────────────────
 # DHCP – decoder: mikrotik-dhcp
 # Expected fields: srcip (assigned IP), extra_data (MAC), extra_data2 (hostname)
 # ─────────────────────────────────────────────────────────────────────────────
 
-# DHCP lease assigned – client with hostname (rule 110003)
+# DHCP lease assigned – client with hostname (rule 110003) [format not yet confirmed against real RouterOS 7 output]
 Jun 14 07:01:12 mikrotik-router dhcp,info dhcp-vlan40: assigned 10.0.40.22 to e4:5f:01:ab:cd:12 (laptop-office)
 
-# DHCP lease assigned – IoT device (rule 110003)
+# DHCP lease assigned – IoT device (rule 110003) [format not yet confirmed against real RouterOS 7 output]
 Jun 14 07:02:34 mikrotik-router dhcp,info dhcp-vlan55: assigned 10.0.55.31 to b4:e6:2d:11:22:33 (iot-sensor-01)
 
-# DHCP offering – no field extraction, rule 110003 still fires without fields
+# DHCP offering – no field extraction, rule 110003 still fires without fields [format not yet confirmed against real RouterOS 7 output]
 Jun 14 07:03:01 mikrotik-router dhcp,info dhcp-vlan40: offering 10.0.40.23 to e4:5f:01:ab:cd:99
+
+# DHCP offer not accepted by the client – real RouterOS 7 format (rule 110003, no fields)
+Jun 14 07:04:12 mikrotik-router dhcp,warning dhcp-vlan20 offering lease 10.0.20.87 for 02:00:5e:10:00:05 without success
 
 # ─────────────────────────────────────────────────────────────────────────────
 # SYSTEM – decoder: mikrotik-system
 # ─────────────────────────────────────────────────────────────────────────────
 
-# Generic system info (rule 110004)
+# Generic system info (rule 110004) [format not yet confirmed against real RouterOS 7 output]
 Jun 14 02:00:01 mikrotik-router system,info router rebooted
 
 # Failed login – SSH (rule 110005)
@@ -80,15 +83,48 @@ Jun 14 09:16:01 mikrotik-router system,error,critical login failure for user adm
 # Failed login – Web (rule 110005)
 Jun 14 09:16:18 mikrotik-router system,error,critical login failure for user admin from 192.0.2.77 via web
 
-# Repeat logins same source – triggers brute force rule 110006 after 5 occurrences
+# Repeat logins same source – the 5th failure within 60 s from one address triggers rule 110006
 Jun 14 09:16:35 mikrotik-router system,error,critical login failure for user admin from 192.0.2.77 via ssh
 Jun 14 09:16:52 mikrotik-router system,error,critical login failure for user admin from 192.0.2.77 via ssh
 
-# Interface down – WAN link (rule 110007)
+# Interface down – WAN link (rule 110007) [format not yet confirmed against real RouterOS 7 output]
 Jun 14 10:44:03 mikrotik-router system,info,interface ether1-wan went down
 
-# Interface down – VPN tunnel (rule 110007)
+# Interface down – VPN tunnel (rule 110007) [format not yet confirmed against real RouterOS 7 output]
 Jun 14 10:44:21 mikrotik-router system,info,interface wireguard-vps went down
 
-# WireGuard peer connected (rule 110004 – no dedicated rule yet)
+# WireGuard peer connected (rule 110004 – no dedicated rule yet) [format not yet confirmed against real RouterOS 7 output]
 Jun 14 08:30:17 mikrotik-router system,info wireguard peer connected, endpoint 192.0.2.55:51820
+
+# Successful login (rule 110011)
+Jun 14 08:31:02 mikrotik-router system,info,account user admin logged in from 10.0.40.22 via winbox
+
+# Logout – no dedicated rule (rule 110004)
+Jun 14 08:45:10 mikrotik-router system,info,account user admin logged out from 10.0.40.22 via winbox
+
+# Configuration change by a user via WinBox terminal (rule 110010)
+Jun 14 08:33:47 mikrotik-router system,info filter rule added by tcp-msg(winbox):admin@10.0.40.22/terminal (*48CC = /ip firewall filter add action=accept chain=forward)
+
+# Configuration change by a user via SSH (rule 110010)
+Jun 14 08:35:12 mikrotik-router system,info changed scheduled script settings by ssh-cmd:admin@10.0.40.22/action:228 (/system scheduler set backup disabled=yes)
+
+# Change made by a script, not a user – stays at the base rule (rule 110004)
+Jun 14 08:36:01 mikrotik-router system,info static dns entry added by dhcp-lease/script:dhcp-lease-script (*F524B = /ip dns static add address=10.0.55.4 name=sensor.lan ttl=5m)
+
+# SYN flood warning (rule 110012)
+Jun 14 08:40:00 mikrotik-router system,warning possible SYN flooding on tcp port 22
+
+# ─────────────────────────────────────────────────────────────────────────────
+# SCRIPT – decoder: mikrotik-script
+# Messages written by RouterOS scripts with :log, topic "script"
+# ─────────────────────────────────────────────────────────────────────────────
+
+# Script info (rule 110008)
+Jun 14 05:00:05 mikrotik-router script,info backup: saved backup-2026-06-14, 82 MiB free
+
+# Script warning (rule 110009)
+Jun 14 05:00:06 mikrotik-router script,warning backup: less than 8 MiB free
+
+# Script error – without if_sid 1002 the generic Wazuh rule would take it (rule 110009)
+Jun 14 05:00:07 mikrotik-router script,error executing script backup from scheduler failed, please check it manually
+

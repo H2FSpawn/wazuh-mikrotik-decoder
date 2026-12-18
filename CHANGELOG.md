@@ -3,6 +3,46 @@
 All notable changes to this project will be documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
+## [1.2.0] - 2026-12-18
+
+### Fixed
+
+- Rule 110002 (dropped connection) never matched: RouterOS does not write the
+  rule action into the log line, the format is `[log-prefix] <chain>: in:...`.
+  110002 now recognises drops by a log-prefix that contains `drop` and is a
+  child of 110001. Sample lines and docs used a format RouterOS does not send
+  (`forward: drop in:...`) and were corrected
+- Brute force rule 110006 never matched: `same_source_ip` needs `srcip`, but
+  login failures were decoded without fields. New decoder
+  `mikrotik-login-failure` extracts user, source address and access method;
+  rule 110005 uses it and now names user and source in its description
+- Docs: the advice to remove `log-prefix` to avoid TCP flag annotations was
+  wrong, the prefix is unrelated to flags
+- Docs: login failure sample now shows the real topic `system,error,critical`
+- Rule 110003 description no longer claims "lease assigned"; it matches all
+  DHCP events
+
+### Added
+
+- Decoder `mikrotik-script` for messages of RouterOS scripts (topic `script`)
+- Rule 110008: script event; rule 110009: script error or warning (also
+  chained from Wazuh rule 1002, which otherwise takes lines with "error")
+- Rule 110010: configuration change by a user (changes made by scripts stay
+  at 110004)
+- Rule 110011: successful login
+- Rule 110012: possible SYN flooding
+- Docs: log-prefix convention for drops, `script` topic, RouterOS 7.18+
+  logging action (`remote-log-format`), local overrides with an example
+- Sample lines from current RouterOS 7 output for the new rules; older samples
+  whose format is not yet confirmed are marked as such
+
+### Changed
+
+- Rule IDs grouped by topic in blocks of 100 (core 110001–110099, wireless
+  110100–110199, VPN 110200–110299), 119000–119999 left for local rules
+  (previously "custom rules start at 110011")
+- Lint workflow for Markdown and XML on pull requests
+
 ## [1.1.0] - 2026-06-14
 
 ### Added

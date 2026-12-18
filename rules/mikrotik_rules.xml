@@ -2,8 +2,15 @@
   MikroTik RouterOS Wazuh Rules
   https://github.com/H2FSpawn/wazuh-mikrotik-decoder
 
-  Rule ID range: 110001-110010
-  If you add custom rules, start at 110011 to avoid conflicts.
+  Rule ID ranges (see CONTRIBUTING.md):
+    110001-110099  core: firewall, DHCP, system, script
+    110100-110199  wireless / CAPsMAN
+    110200-110299  VPN
+    110300-118999  further topics, blocks of 100
+  Local rules and overrides: use 119000-119999 and keep them in a separate
+  file that sorts after this one (e.g. mikrotik_rules_local.xml), because
+  Wazuh loads rule files alphabetically and if_sid/overwrite need the
+  referenced rule to be loaded first.
 -->
 
 <group name="mikrotik,">
@@ -15,9 +22,13 @@
     <group>firewall,</group>
   </rule>
 
+  <!-- RouterOS does not write the rule action into the log line. The format
+       is "[log-prefix] <chain>: in:...". Drops can only be recognised by a
+       log-prefix convention: give logging drop rules a prefix that contains
+       "drop" (e.g. "drop-wan", "global_drop_forw"). -->
   <rule id="110002" level="5">
-    <decoded_as>mikrotik-firewall</decoded_as>
-    <match>forward: drop</match>
+    <if_sid>110001</if_sid>
+    <regex type="pcre2">(?i)^firewall,\S+ \S*drop\S* (forward|input|output|prerouting|postrouting):</regex>
     <description>MikroTik: Firewall dropped connection</description>
     <group>firewall_drop,</group>
   </rule>
@@ -25,7 +36,7 @@
   <!-- DHCP -->
   <rule id="110003" level="3">
     <decoded_as>mikrotik-dhcp</decoded_as>
-    <description>MikroTik: DHCP lease assigned $(srcip) to $(extra_data2)</description>
+    <description>MikroTik: DHCP event</description>
     <group>dhcp,</group>
   </rule>
 
@@ -37,9 +48,8 @@
   </rule>
 
   <rule id="110005" level="10">
-    <decoded_as>mikrotik-system</decoded_as>
-    <match>login failure</match>
-    <description>MikroTik: Failed login attempt</description>
+    <decoded_as>mikrotik-login-failure</decoded_as>
+    <description>MikroTik: Failed login attempt for $(dstuser) from $(srcip)</description>
     <group>authentication_failed,</group>
   </rule>
 
@@ -55,6 +65,48 @@
     <match>went down</match>
     <description>MikroTik: Interface went down</description>
     <group>network,</group>
+  </rule>
+
+  <!-- Configuration change by a user. RouterOS logs "... added/removed/
+       changed ... by <method>:<user>@<address>". Changes made by scripts
+       ("by dhcp-lease/script:...", "by scheduler/script:...") contain no
+       "user@" and stay at 110004. -->
+  <rule id="110010" level="8">
+    <if_sid>110004</if_sid>
+    <regex type="pcre2">\b(added|removed|changed|moved|scheduled)\b.* by \S*:[^\s@]+@\S+</regex>
+    <description>MikroTik: Configuration changed by a user</description>
+    <group>config_changed,</group>
+  </rule>
+
+  <rule id="110011" level="3">
+    <if_sid>110004</if_sid>
+    <match>logged in from</match>
+    <description>MikroTik: Successful login</description>
+    <group>authentication_success,</group>
+  </rule>
+
+  <rule id="110012" level="8">
+    <if_sid>110004</if_sid>
+    <match>possible SYN flooding</match>
+    <description>MikroTik: Possible SYN flooding</description>
+    <group>attack,</group>
+  </rule>
+
+  <!-- Scripts (topic "script") -->
+  <rule id="110008" level="3">
+    <decoded_as>mikrotik-script</decoded_as>
+    <description>MikroTik: Script event</description>
+    <group>script,</group>
+  </rule>
+
+  <!-- if_sid 1002: lines that contain "error" are otherwise taken by the
+       generic Wazuh rule 1002 (level 2). -->
+  <rule id="110009" level="7">
+    <if_sid>110008, 1002</if_sid>
+    <decoded_as>mikrotik-script</decoded_as>
+    <regex type="pcre2">^script,(error|warning|critical)</regex>
+    <description>MikroTik: Script error or warning</description>
+    <group>script,</group>
   </rule>
 
 </group>

@@ -35,7 +35,21 @@
   <order>srcip, extra_data, extra_data2</order>
 </decoder>
 
+<!-- Login failure: extracts user, source address and access method.     -->
+<!-- Must come before mikrotik-system: Wazuh uses the first decoder that  -->
+<!-- matches. Without srcip, same_source_ip in rule 110006 never matches. -->
+<decoder name="mikrotik-login-failure">
+  <prematch type="pcre2">^system,\S+ login failure for user </prematch>
+  <regex type="pcre2">login failure for user (\S+) from (\S+) via (\S+)</regex>
+  <order>dstuser, srcip, extra_data</order>
+</decoder>
+
 <!-- System: general RouterOS system messages, no field extraction -->
 <decoder name="mikrotik-system">
   <prematch>system,</prematch>
+</decoder>
+
+<!-- Script: messages logged by RouterOS scripts (:log), topic "script" -->
+<decoder name="mikrotik-script">
+  <prematch>^script,</prematch>
 </decoder>

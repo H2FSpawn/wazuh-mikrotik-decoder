@@ -8,13 +8,21 @@ noise unless you have a decoder that knows what to look for. This is that decode
 
 ## What it covers
 
-Three syslog topics, with structured field extraction:
+Four syslog topics, with structured field extraction where possible:
 
-- **Firewall** — source IP, source port, destination IP, and destination port; drop detection (rules 110001–110002)
-- **DHCP** — assigned lease events with IP, MAC address, and client hostname (rule 110003); other DHCP events (offering, deassigned) match without field extraction
-- **System** — general RouterOS system messages, login failure detection, brute force detection, interface down events (rules 110004–110007)
+- **Firewall** — source IP, source port, destination IP, and destination
+  port; drop detection via a log-prefix convention (rules 110001–110002)
+- **DHCP** — assigned lease events with IP, MAC address, and client hostname
+  (rule 110003); other DHCP events (offering, deassigned) match without field
+  extraction
+- **System** — general RouterOS system messages, login failures with user and
+  source address, brute force detection, interface down events, configuration
+  changes by users, successful logins, SYN flood warnings (rules 110004–110007,
+  110010–110012)
+- **Script** — messages written by your own RouterOS scripts, with an alert on
+  script errors and warnings (rules 110008–110009)
 
-Tested on RouterOS 7.x and Wazuh 4.12–4.14.
+Tested on current RouterOS 7.x and Wazuh 4.12–4.14.
 
 ## Installation
 
@@ -37,9 +45,11 @@ Add a syslog listener to `/var/ossec/etc/ossec.conf` if you don't have one:
 </remote>
 ```
 
-Restrict `allowed-ips` to your own network. UDP 514 should never be reachable from the internet.
+Restrict `allowed-ips` to your own network. UDP 514 should never be reachable
+from the internet.
 
-**MikroTik:** See [docs/mikrotik-syslog-setup.md](docs/mikrotik-syslog-setup.md) for the full RouterOS configuration.
+**MikroTik:** See [docs/mikrotik-syslog-setup.md](docs/mikrotik-syslog-setup.md)
+for the full RouterOS configuration.
 
 ## Testing
 
@@ -71,6 +81,12 @@ rule 110003 without field extraction. The client hostname is stored in
 `extra_data2` (not the `hostname` field, which is reserved by Wazuh for
 the pre-decoding phase).
 
+**Firewall: the rule action is not logged**
+RouterOS writes `[log-prefix] <chain>: in:...` and never the action (drop,
+accept). Rule 110002 recognises drops only if the logging rule has a
+log-prefix that contains `drop`. See
+[docs/mikrotik-syslog-setup.md](docs/mikrotik-syslog-setup.md).
+
 **Standalone decoders only**
 Parent-child decoder structures are unreliable when the parent is defined only
 via `prematch`. All decoders here are standalone for that reason.
@@ -78,6 +94,17 @@ via `prematch`. All decoders here are standalone for that reason.
 **RouterOS syslog timestamp**
 RouterOS omits the year from BSD syslog timestamps. Wazuh handles this correctly
 but may log a parsing warning on first startup. This is cosmetic.
+
+## Security and privacy
+
+Decoders and rules are written along the
+[coding security guidelines](https://github.com/H2FSpawn/coding-security-guidelines).
+In practice that means: alerts are meant for security events, not for
+recording what people on the network do. There are deliberately no rules
+for clients joining or leaving the wireless network, and firewall lines,
+which carry client addresses, are a single low-level rule (110001) that
+you can lower to archive-only with a local override. Report
+vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
 ## Contributing
 

@@ -1,0 +1,42 @@
+# Checks Markdown style and XML well-formedness of decoders and rules.
+# Actions are pinned to full commit SHAs; Dependabot proposes updates.
+name: lint
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Markdown
+        uses: DavidAnson/markdownlint-cli2-action@3ce8f712b5d8f31acd8e201be6d97e3d2bb23eb7 # v25.1.0
+        with:
+          globs: "**/*.md"
+
+      - name: XML well-formedness
+        # Wazuh decoder and rule files have several top-level elements,
+        # so each file is parsed inside a wrapper element.
+        run: |
+          python3 - <<'PY'
+          import pathlib, re, sys, xml.dom.minidom
+          failed = False
+          for path in sorted(pathlib.Path(".").glob("[dr]*/*.xml")):
+              text = re.sub(r"<\?xml[^>]*\?>", "", path.read_text(encoding="utf-8"))
+              try:
+                  xml.dom.minidom.parseString("<root>" + text + "</root>")
+                  print(f"ok   {path}")
+              except Exception as exc:
+                  print(f"FAIL {path}: {exc}")
+                  failed = True
+          sys.exit(1 if failed else 0)
+          PY
