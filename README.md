@@ -45,9 +45,11 @@ Add a syslog listener to `/var/ossec/etc/ossec.conf` if you don't have one:
 </remote>
 ```
 
-Restrict `allowed-ips` to your own network. UDP 514 should never be reachable from the internet.
+Restrict `allowed-ips` to your own network. UDP 514 should never be reachable
+from the internet.
 
-**MikroTik:** See [docs/mikrotik-syslog-setup.md](docs/mikrotik-syslog-setup.md) for the full RouterOS configuration.
+**MikroTik:** See [docs/mikrotik-syslog-setup.md](docs/mikrotik-syslog-setup.md)
+for the full RouterOS configuration.
 
 ## Testing
 
@@ -92,6 +94,17 @@ via `prematch`. All decoders here are standalone for that reason.
 **RouterOS syslog timestamp**
 RouterOS omits the year from BSD syslog timestamps. Wazuh handles this correctly
 but may log a parsing warning on first startup. This is cosmetic.
+
+## Security and privacy
+
+Decoders and rules are written along the
+[coding security guidelines](https://github.com/H2FSpawn/coding-security-guidelines).
+In practice that means: alerts are meant for security events, not for
+recording what people on the network do. There are deliberately no rules
+for clients joining or leaving the wireless network, and firewall lines,
+which carry client addresses, are a single low-level rule (110001) that
+you can lower to archive-only with a local override. Report
+vulnerabilities as described in [SECURITY.md](SECURITY.md).
 
 ## Contributing
 

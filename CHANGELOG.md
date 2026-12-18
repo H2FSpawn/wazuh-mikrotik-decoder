@@ -38,8 +38,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ### Changed
 
-- Rule ID range: 110001–110099 reserved for this ruleset, 110100 and up for
-  local rules (previously "custom rules start at 110011")
+- Rule IDs grouped by topic in blocks of 100 (core 110001–110099, wireless
+  110100–110199, VPN 110200–110299), 119000–119999 left for local rules
+  (previously "custom rules start at 110011")
+- Lint workflow for Markdown and XML on pull requests
 
 ## [1.1.0] - 2026-06-14
 

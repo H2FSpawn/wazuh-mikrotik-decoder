@@ -10,18 +10,18 @@ Open Winbox and go to System → Logging.
 First, create a new logging action under the Actions tab:
 
 | Field | Value |
-|-------|-------|
+| --- | --- |
 | Name | wazuh |
 | Type | remote |
 | Remote Address | your Wazuh manager IP |
 | Remote Port | 514 |
 | Syslog Facility | daemon |
-| BSD Syslog | yes |
+| Remote Log Format | default (RouterOS 7.18+; older: BSD Syslog yes) |
 
 Then add logging rules under the Rules tab, one per topic:
 
 | Topics | Action |
-|--------|--------|
+| --- | --- |
 | firewall | wazuh |
 | dhcp | wazuh |
 | system | wazuh |
@@ -139,7 +139,7 @@ keep the lines in the archive only by lowering the level in a local file.
 Keep local rules in a separate file whose name sorts after
 `mikrotik_rules.xml` (for example `mikrotik_rules_local.xml`): Wazuh loads
 rule files alphabetically, and `overwrite` or `if_sid` only work once the
-referenced rule is loaded. Use IDs from 110100 for local rules.
+referenced rule is loaded. Use IDs from 119000 for local rules.
 
 ```xml
 <group name="mikrotik,local,">
@@ -152,7 +152,7 @@ referenced rule is loaded. Use IDs from 110100 for local rules.
 
   <!-- Example: alert on logins other than the expected admin path.
        Replace user, address and method with your own. -->
-  <rule id="110100" level="12">
+  <rule id="119000" level="12">
     <if_sid>110011</if_sid>
     <regex type="pcre2">^(?!.*\buser admin logged in from 10\.0\.40\.22 via winbox\b)</regex>
     <description>MikroTik: Login with unexpected user, source or method</description>

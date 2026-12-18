@@ -2,8 +2,12 @@
   MikroTik RouterOS Wazuh Rules
   https://github.com/H2FSpawn/wazuh-mikrotik-decoder
 
-  Rule ID range: 110001-110099 (reserved for this ruleset)
-  Local rules and overrides: start at 110100 and keep them in a separate
+  Rule ID ranges (see CONTRIBUTING.md):
+    110001-110099  core: firewall, DHCP, system, script
+    110100-110199  wireless / CAPsMAN
+    110200-110299  VPN
+    110300-118999  further topics, blocks of 100
+  Local rules and overrides: use 119000-119999 and keep them in a separate
   file that sorts after this one (e.g. mikrotik_rules_local.xml), because
   Wazuh loads rule files alphabetically and if_sid/overwrite need the
   referenced rule to be loaded first.
