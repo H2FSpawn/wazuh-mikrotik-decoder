@@ -23,7 +23,9 @@ faster: include at least one raw sample log line that your change
 matches, add a corresponding rule if you are adding a decoder, and
 note the RouterOS version you tested on.
 
-Rule IDs 110001–110010 are already used. New rules should start at 110011.
+Rule IDs 110001–110099 are reserved for this ruleset; check
+`rules/mikrotik_rules.xml` for the next free one. IDs from 110100 are left
+for local rules in your own installation.
 
 ## Testing
 

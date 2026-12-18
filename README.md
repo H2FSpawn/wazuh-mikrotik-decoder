@@ -8,13 +8,21 @@ noise unless you have a decoder that knows what to look for. This is that decode
 
 ## What it covers
 
-Three syslog topics, with structured field extraction:
+Four syslog topics, with structured field extraction where possible:
 
-- **Firewall** — source IP, source port, destination IP, and destination port; drop detection (rules 110001–110002)
-- **DHCP** — assigned lease events with IP, MAC address, and client hostname (rule 110003); other DHCP events (offering, deassigned) match without field extraction
-- **System** — general RouterOS system messages, login failure detection, brute force detection, interface down events (rules 110004–110007)
+- **Firewall** — source IP, source port, destination IP, and destination
+  port; drop detection via a log-prefix convention (rules 110001–110002)
+- **DHCP** — assigned lease events with IP, MAC address, and client hostname
+  (rule 110003); other DHCP events (offering, deassigned) match without field
+  extraction
+- **System** — general RouterOS system messages, login failures with user and
+  source address, brute force detection, interface down events, configuration
+  changes by users, successful logins, SYN flood warnings (rules 110004–110007,
+  110010–110012)
+- **Script** — messages written by your own RouterOS scripts, with an alert on
+  script errors and warnings (rules 110008–110009)
 
-Tested on RouterOS 7.x and Wazuh 4.12–4.14.
+Tested on current RouterOS 7.x and Wazuh 4.12–4.14.
 
 ## Installation
 
@@ -70,6 +78,12 @@ lease lines. Other DHCP events (`offering`, `deassigned`, etc.) match
 rule 110003 without field extraction. The client hostname is stored in
 `extra_data2` (not the `hostname` field, which is reserved by Wazuh for
 the pre-decoding phase).
+
+**Firewall: the rule action is not logged**
+RouterOS writes `[log-prefix] <chain>: in:...` and never the action (drop,
+accept). Rule 110002 recognises drops only if the logging rule has a
+log-prefix that contains `drop`. See
+[docs/mikrotik-syslog-setup.md](docs/mikrotik-syslog-setup.md).
 
 **Standalone decoders only**
 Parent-child decoder structures are unreliable when the parent is defined only
